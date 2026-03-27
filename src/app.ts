@@ -6,6 +6,11 @@ import cors from 'cors';
 import apiRoutes from './routes';
 import { config } from './config';
 import { errorHandler, notFoundError } from './middleware/error-handler'
+import { createProxyMiddleware, Options } from 'http-proxy-middleware';
+
+interface ProxyOptions extends Options {
+  onError?: (err: Error, req: Request, res: Response) => void;
+}
 
 const app: Application = express();
 
@@ -23,7 +28,13 @@ const corsOptions = {
 app.use(cors(corsOptions));
 
 // Security Middleware
-app.use(helmet());
+// The gateway also proxies the Next.js UI. Next injects inline scripts and uses eval
+// in development (React Refresh), so Helmet's default CSP blocks the app from running.
+app.use(
+  helmet({
+    contentSecurityPolicy: false,
+  }),
+);
 
 // Mount Proxy Routes under /api/gateway
 app.use('/api/gateway', apiRoutes);
@@ -42,6 +53,30 @@ if (config.nodeEnv === 'development') {
 app.get('/api/gateway/health', (req: Request, res: Response) => {
   res.status(200).json({ status: 'UP', message: 'Gateway is healthy' });
 });
+
+// --- UI (Next.js) proxy ---
+// Serve denti-code-u2 on the same port as the API gateway:
+// - Keep /api/gateway/* as gateway APIs
+// - Proxy everything else to the Next.js server
+if (config.services.ui) {
+  const uiProxy = createProxyMiddleware({
+    target: config.services.ui,
+    changeOrigin: true,
+    ws: true, // support Next.js dev HMR websockets
+    onError: (err: Error, req: Request, res: Response) => {
+      // If the UI server is down, return a simple JSON error.
+      // `res` comes from express; safe to end response.
+      if (!res.headersSent) {
+        res.status(502).json({ message: 'UI service unavailable', details: err.message });
+      }
+    },
+  } as ProxyOptions);
+
+  app.use((req: Request, res: Response, next: NextFunction) => {
+    if (req.path.startsWith('/api/gateway')) return next();
+    return uiProxy(req, res, next);
+  });
+}
 
 
 // Not Found Handler for gateway paths

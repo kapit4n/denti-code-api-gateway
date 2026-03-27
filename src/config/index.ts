@@ -9,5 +9,9 @@ export const config = {
     clinic: process.env.CLINIC_PROVIDER_SERVICE_URL,
     appointments: process.env.APPOINTMENTS_RECORDS_SERVICE_URL,
     auth: process.env.AUTH_SERVICE_SERVICE_URL,
+    // Where the Next.js UI server is running (e.g. http://localhost:3005).
+    // When set, the gateway will serve UI on the same public port by proxying
+    // every request that is NOT under /api/gateway/*.
+    ui: process.env.UI_SERVICE_URL,
   },
 };
