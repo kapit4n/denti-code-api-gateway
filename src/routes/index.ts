@@ -3,7 +3,9 @@ import { createProxyMiddleware, Options } from 'http-proxy-middleware';
 import { config } from '../config';
 import morgan from 'morgan';
 import { IncomingMessage } from 'http';
-import { authenticate } from '../middleware/authMiddleware'
+import { authenticate } from '../middleware/authMiddleware';
+import { requireAdmin } from '../middleware/requireAdminMiddleware';
+import { servicesStatusHandler } from './servicesStatus';
 
 interface ProxyOptions extends Options {
   logLevel?: 'debug' | 'info' | 'warn' | 'error' | 'silent';
@@ -13,10 +15,22 @@ interface ProxyOptions extends Options {
 
 const router = Router();
 
+router.get('/services/status', authenticate, requireAdmin, servicesStatusHandler);
+
+type ProxyCreateOpts = {
+  /**
+   * Full gateway path prefix for this mount (e.g. `/api/gateway/patients`).
+   * When set, pathRewrite derives the downstream path from `req.originalUrl` so nested
+   * Express `req.url` quirks cannot produce `/api/patients/patients/2` style URLs.
+   */
+  stripGatewayPrefix?: string;
+};
+
 // Proxy options helper
 const createProxyOptions = (
   target: string | undefined,
-  rewritePrefix: string // The prefix the target service expects (e.g., '/api/patients', '/api/v1/doctors')
+  rewritePrefix: string, // The prefix the target service expects (e.g., '/api/patients', '/api/v1/doctors')
+  proxyOpts?: ProxyCreateOpts,
 ): ProxyOptions => {
   if (!target) {
     // This case should ideally be caught on startup if a service URL is missing
@@ -35,11 +49,27 @@ const createProxyOptions = (
     target,
     changeOrigin: true,
     pathRewrite: (path: string, req: IncomingMessage) => {
-      const originalUrl = (req as any).originalUrl ?? path;
-      const newPath = rewritePrefix + path;
+      const r = req as Request;
+      const urlPath = (r.originalUrl || path || '').split('?')[0];
+      let newPath: string;
+
+      const gw = proxyOpts?.stripGatewayPrefix;
+      if (gw) {
+        if (urlPath === gw || urlPath === `${gw}/`) {
+          newPath = rewritePrefix;
+        } else if (urlPath.startsWith(`${gw}/`)) {
+          newPath = rewritePrefix + urlPath.slice(gw.length);
+        } else {
+          const suffix = path.startsWith('/') ? path : `/${path}`;
+          newPath = rewritePrefix + suffix;
+        }
+      } else {
+        const suffix = path.startsWith('/') ? path : `/${path}`;
+        newPath = rewritePrefix + suffix;
+      }
 
       if (config.nodeEnv === 'development') {
-        console.log(`[GW] Proxying '${originalUrl}' to '${target}${newPath}'`);
+        console.log(`[GW] Proxying '${urlPath}' to '${target}${newPath}'`);
       }
 
       return newPath;
@@ -78,7 +108,9 @@ if (config.services.patients) {
     authenticate,
     morgan('dev'), // Request logging for this specific proxy
     createProxyMiddleware(
-      createProxyOptions(config.services.patients, '/api/patients')
+      createProxyOptions(config.services.patients, '/api/patients', {
+        stripGatewayPrefix: '/api/gateway/patients',
+      })
     )
   );
 }
