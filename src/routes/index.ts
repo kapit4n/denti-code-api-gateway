@@ -160,6 +160,35 @@ if (config.services.clinic) {
       createProxyOptions(config.services.clinic, '/api/v1/procedures/types')
     )
   );
+
+  // GET /api/gateway/treatment-facilities → clinic-provider catalog (materials / equipment for visits)
+  router.use(
+    '/treatment-facilities',
+    authenticate,
+    morgan('dev'),
+    createProxyMiddleware(
+      createProxyOptions(config.services.clinic, '/api/v1/treatment-facilities')
+    )
+  );
+
+  // Consultories (operatories) + per-location material inventory (same service as catalog)
+  router.use(
+    '/consultories',
+    authenticate,
+    morgan('dev'),
+    createProxyMiddleware(
+      createProxyOptions(config.services.clinic, '/api/v1/consultories')
+    )
+  );
+
+  router.use(
+    '/inventory',
+    authenticate,
+    morgan('dev'),
+    createProxyMiddleware(
+      createProxyOptions(config.services.clinic, '/api/v1/inventory')
+    )
+  );
 }
 
 

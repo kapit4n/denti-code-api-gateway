@@ -1,6 +1,9 @@
 import { Response } from 'express';
 import * as net from 'net';
 import { config } from '../config';
+import { endpointsForService, type ServiceApiEndpoint } from './serviceEndpointsCatalog';
+
+export type { ServiceApiEndpoint };
 
 export type ServiceProbeResult = {
   id: string;
@@ -8,6 +11,7 @@ export type ServiceProbeResult = {
   baseUrl: string | null;
   status: 'up' | 'down' | 'not_configured';
   detail?: string;
+  endpoints: ServiceApiEndpoint[];
 };
 
 const PROBE_MS = 2500;
@@ -49,7 +53,11 @@ export async function servicesStatusHandler(_req: unknown, res: Response): Promi
     { id: 'gateway', displayName: 'API Gateway', url: `http://127.0.0.1:${config.port}` },
     { id: 'auth', displayName: 'Auth service', url: config.services.auth },
     { id: 'patients', displayName: 'Patients API', url: config.services.patients },
-    { id: 'clinic', displayName: 'Clinic / provider API', url: config.services.clinic },
+    {
+      id: 'clinic_provider',
+      displayName: 'Clinic & provider API (doctors, procedures, facilities)',
+      url: config.services.clinic,
+    },
     { id: 'appointments', displayName: 'Appointments API', url: config.services.appointments },
     { id: 'ui', displayName: 'UI (Next.js)', url: config.services.ui },
   ];
@@ -64,6 +72,7 @@ export async function servicesStatusHandler(_req: unknown, res: Response): Promi
         baseUrl: def.url ?? null,
         status: 'up',
         detail: 'this_process',
+        endpoints: endpointsForService(def.id),
       });
       continue;
     }
@@ -75,6 +84,7 @@ export async function servicesStatusHandler(_req: unknown, res: Response): Promi
         baseUrl: null,
         status: 'not_configured',
         detail: 'not_configured',
+        endpoints: endpointsForService(def.id),
       });
       continue;
     }
@@ -86,6 +96,7 @@ export async function servicesStatusHandler(_req: unknown, res: Response): Promi
       baseUrl: def.url,
       status: probe.ok ? 'up' : 'down',
       detail: probe.detail,
+      endpoints: endpointsForService(def.id),
     });
   }
 
