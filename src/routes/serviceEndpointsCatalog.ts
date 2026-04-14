@@ -196,6 +196,12 @@ export function endpointsForService(serviceId: string): ServiceApiEndpoint[] {
         { method: 'GET', path: '/api/v1/doctors', gatewayPath: `${GW}/doctors`, summary: 'List doctors' },
         { method: 'GET', path: '/api/v1/doctors/:id', gatewayPath: `${GW}/doctors/:id`, summary: 'Doctor by id' },
         { method: 'PATCH', path: '/api/v1/doctors/:id', gatewayPath: `${GW}/doctors/:id`, summary: 'Update doctor' },
+        {
+          method: 'PATCH',
+          path: '/api/v1/doctors/me/avatar',
+          gatewayPath: `${GW}/doctors/me/avatar`,
+          summary: 'Update authenticated doctor avatar (x-user-email)',
+        },
         { method: 'DELETE', path: '/api/v1/doctors/:id', gatewayPath: `${GW}/doctors/:id`, summary: 'Delete doctor' },
         { method: 'POST', path: '/api/v1/specializations', gatewayPath: `${GW}/specializations`, summary: 'Create specialization' },
         {
