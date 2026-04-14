@@ -166,7 +166,7 @@ export function endpointsForService(serviceId: string): ServiceApiEndpoint[] {
 
     case 'patients':
       return [
-        { method: 'POST', path: '/api/patients', gatewayPath: `${GW}/patients`, summary: 'Create patient (ADMIN)' },
+        { method: 'POST', path: '/api/patients', gatewayPath: `${GW}/patients`, summary: 'Create patient (ADMIN, DOCTOR)' },
         {
           method: 'GET',
           path: '/api/patients',
