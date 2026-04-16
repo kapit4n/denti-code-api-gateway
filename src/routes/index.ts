@@ -50,7 +50,9 @@ const createProxyOptions = (
     changeOrigin: true,
     pathRewrite: (path: string, req: IncomingMessage) => {
       const r = req as Request;
-      const urlPath = (r.originalUrl || path || '').split('?')[0];
+      const original = r.originalUrl || path || '';
+      const urlPath = original.split('?')[0];
+      const query = original.includes('?') ? original.slice(original.indexOf('?')) : '';
       let newPath: string;
 
       const gw = proxyOpts?.stripGatewayPrefix;
@@ -68,11 +70,13 @@ const createProxyOptions = (
         newPath = rewritePrefix + suffix;
       }
 
+      const out = newPath + query;
+
       if (config.nodeEnv === 'development') {
-        console.log(`[GW] Proxying '${urlPath}' to '${target}${newPath}'`);
+        console.log(`[GW] Proxying '${original}' to '${target}${out}'`);
       }
 
-      return newPath;
+      return out;
     },
     logLevel: config.nodeEnv === 'development' ? 'debug' : 'info',
     onError: (err: Error, req: Request, res: Response) => {
@@ -112,6 +116,20 @@ if (config.services.patients) {
         stripGatewayPrefix: '/api/gateway/patients',
       })
     )
+  );
+
+  // --- Payments (stored in Patients service) ---
+  // Client calls: GET /api/gateway/payments?patientId=123
+  // Proxies to: PATIENT_SERVICE_URL/api/payments?patientId=123
+  router.use(
+    '/payments',
+    authenticate,
+    morgan('dev'),
+    createProxyMiddleware(
+      createProxyOptions(config.services.patients, '/api/payments', {
+        stripGatewayPrefix: '/api/gateway/payments',
+      }),
+    ),
   );
 }
 

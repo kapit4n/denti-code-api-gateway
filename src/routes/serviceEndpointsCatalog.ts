@@ -35,6 +35,11 @@ export function endpointsForService(serviceId: string): ServiceApiEndpoint[] {
         },
         {
           method: '*',
+          path: `${GW}/payments/*`,
+          summary: 'Reverse proxy → Patients API (/api/payments/… on upstream)',
+        },
+        {
+          method: '*',
           path: `${GW}/doctors/*`,
           summary: 'Reverse proxy → Clinic API (/api/v1/doctors/…)',
         },
@@ -180,7 +185,7 @@ export function endpointsForService(serviceId: string): ServiceApiEndpoint[] {
           gatewayPath: `${GW}/patients/:id`,
           summary: 'Patient by id (ADMIN, DOCTOR)',
         },
-        { method: 'PUT', path: '/api/patients/:id', gatewayPath: `${GW}/patients/:id`, summary: 'Update patient (ADMIN)' },
+        { method: 'PUT', path: '/api/patients/:id', gatewayPath: `${GW}/patients/:id`, summary: 'Update patient (ADMIN, DOCTOR)' },
         {
           method: 'DELETE',
           path: '/api/patients/:id',
@@ -446,6 +451,7 @@ export function endpointsForService(serviceId: string): ServiceApiEndpoint[] {
         { method: 'GET', path: '/doctor/settings', summary: 'Doctor settings' },
         { method: 'GET', path: '/admin/dashboard', summary: 'Admin dashboard' },
         { method: 'GET', path: '/admin/patients', summary: 'Admin patients' },
+        { method: 'GET', path: '/admin/patients/[id]', summary: 'Admin patient edit' },
         { method: 'GET', path: '/admin/doctors', summary: 'Admin doctors directory' },
         { method: 'GET', path: '/admin/appointments', summary: 'Admin appointments' },
         { method: 'GET', path: '/admin/services', summary: 'Service status (this page)' },
